@@ -1,0 +1,21 @@
+# Secretos: NUNCA subir
+.env
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Reportes generados por el pipeline (se publican como artefactos)
+reports/*
+!reports/.gitkeep
+
+# Informe consolidado (se genera con scripts/build_informe.py)
+docs/informe_final.md
+
+# Sistema
+.DS_Store
+Thumbs.db

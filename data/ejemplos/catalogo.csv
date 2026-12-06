@@ -1,0 +1,7 @@
+id_producto,categoria,nombre,precio_pen,stock,stock_minimo,actualizado
+P001,ram,Memoria RAM DDR4 16GB 3200MHz,180,12,5,2026-12-07
+P002,ram,Memoria RAM DDR4 8GB 3200MHz,110,4,5,2026-12-07
+P003,ssd,SSD NVMe 512GB,220,9,4,2026-12-07
+P004,ssd,SSD SATA 480GB,160,2,4,2026-12-07
+P005,laptop,Laptop 15.6 Ryzen 5 16GB 512GB,2490,3,2,2026-12-07
+P006,computadora,PC de escritorio Core i5 16GB 512GB,2190,0,1,2026-12-07

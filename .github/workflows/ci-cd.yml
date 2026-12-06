@@ -1,0 +1,167 @@
+name: PC Express CI/CD
+
+# Se ejecuta en cada push/PR a main. La evaluación de IA (usa cuota de Gemini) es manual.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      evaluar_ia:
+        description: "Medir precisión de la IA con Gemini (usa GEMINI_API_KEY)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  # Cambiar a "true" en la Semana 3: exige flujo completo, sin TODO en el informe, etc.
+  STRICT_MODE: "false"
+
+jobs:
+  # ───────────────────────── ETAPA 1: VALIDACIÓN ─────────────────────────
+  validacion:
+    name: "1 - Validación (JSON, prompts, secretos)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Validar flujos n8n, prompts, estructura y secretos
+        run: python scripts/validate_repo.py
+
+      - name: Avance del informe
+        run: python scripts/build_informe.py --check
+
+  # ───────────────────────── ETAPA 2: PRUEBAS ────────────────────────────
+  pruebas:
+    name: "2 - Pruebas automáticas (pytest)"
+    runs-on: ubuntu-latest
+    needs: validacion
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Ejecutar pruebas
+        run: pytest -v --junitxml=reports/junit.xml
+
+      - name: Generar reporte de resultados
+        if: always()
+        run: python scripts/generate_report.py
+
+      - name: Publicar reportes como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-pruebas
+          path: reports/
+
+  # ─────────────── EVALUACIÓN DE IA (manual, opcional) ───────────────────
+  evaluacion-ia:
+    name: "IA - Métricas de precisión y latencia"
+    runs-on: ubuntu-latest
+    needs: pruebas
+    if: github.event_name == 'workflow_dispatch' && inputs.evaluar_ia
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Clasificación de consultas
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash' }}
+        run: python scripts/evaluate_ai.py --mode clasificacion
+
+      - name: Function calling
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash' }}
+        run: python scripts/evaluate_ai.py --mode funciones
+
+      - name: Reporte de métricas
+        if: always()
+        run: python scripts/generate_report.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metricas-ia
+          path: reports/
+
+  # ───────────────────────── ETAPA 3: DESPLIEGUE ─────────────────────────
+  despliegue:
+    name: "3 - Despliegue de flujos en n8n (API)"
+    runs-on: ubuntu-latest
+    needs: pruebas            # si falla una prueba, esta etapa NO se ejecuta
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: despliegue-n8n
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Verificar secrets de n8n
+        id: secrets
+        env:
+          N8N_BASE_URL: ${{ secrets.N8N_BASE_URL }}
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+        run: |
+          if [ -z "$N8N_BASE_URL" ] || [ -z "$N8N_API_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Faltan los secrets N8N_BASE_URL y/o N8N_API_KEY. Se omite el despliegue real."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Simulación (dry-run) si no hay secrets
+        if: steps.secrets.outputs.configured != 'true'
+        run: python scripts/deploy_n8n.py --dry-run
+
+      - name: Desplegar flujos en n8n
+        if: steps.secrets.outputs.configured == 'true'
+        env:
+          N8N_BASE_URL: ${{ secrets.N8N_BASE_URL }}
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+        run: python scripts/deploy_n8n.py
+
+      - name: Reporte de despliegue
+        if: always()
+        run: python scripts/generate_report.py
+
+      - name: Publicar reporte como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-despliegue
+          path: reports/

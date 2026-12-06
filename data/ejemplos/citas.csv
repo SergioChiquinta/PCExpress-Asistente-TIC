@@ -1,0 +1,3 @@
+id_cita,fecha_hora_registro,chat_id,nombre_cliente,servicio,inicio,fin,id_evento_calendar,estado
+A0001,2026-12-07T12:20:15-05:00,1007,Cliente Demo,limpieza_pc_escritorio,2026-12-12T10:00:00-05:00,2026-12-12T11:00:00-05:00,evt_demo_001,confirmada
+A0002,2026-12-06T15:00:00-05:00,1010,Cliente Demo 2,instalacion_ssd,2026-12-10T15:00:00-05:00,2026-12-10T15:45:00-05:00,evt_demo_002,confirmada

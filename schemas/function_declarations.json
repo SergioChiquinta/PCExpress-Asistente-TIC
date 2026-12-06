@@ -1,0 +1,82 @@
+{
+  "functionDeclarations": [
+    {
+      "name": "crear_ticket",
+      "description": "Registra un ticket de atencion en la hoja 'tickets' cuando el cliente presenta un reclamo o un problema tecnico que requiere seguimiento humano.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "categoria": {
+            "type": "string",
+            "enum": ["reclamo", "soporte_tecnico", "otro"],
+            "description": "Tipo de ticket."
+          },
+          "prioridad": {
+            "type": "string",
+            "enum": ["baja", "media", "alta"],
+            "description": "Prioridad justificada por lo que escribio el cliente (alta solo si hay molestia fuerte o el equipo no funciona)."
+          },
+          "resumen": {
+            "type": "string",
+            "description": "Resumen breve y fiel del problema, sin inventar datos."
+          },
+          "chat_id": {
+            "type": "string",
+            "description": "Identificador del chat de Telegram del cliente."
+          },
+          "id_consulta_origen": {
+            "type": "string",
+            "description": "Id de la fila de log_consultas que origino el ticket."
+          }
+        },
+        "required": ["categoria", "prioridad", "resumen", "chat_id"]
+      }
+    },
+    {
+      "name": "agendar_cita",
+      "description": "Crea un evento en Google Calendar para un servicio tecnico. Solo se invoca cuando el cliente ya confirmo servicio, fecha y hora.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "servicio": {
+            "type": "string",
+            "enum": ["diagnostico_pc", "limpieza_pc_escritorio", "limpieza_laptop", "instalacion_ssd"],
+            "description": "Servicio solicitado, segun la hoja 'servicios'."
+          },
+          "inicio_iso": {
+            "type": "string",
+            "description": "Fecha y hora de inicio en formato ISO 8601 con zona America/Lima, por ejemplo 2026-12-12T10:00:00-05:00."
+          },
+          "nombre_cliente": {
+            "type": "string",
+            "description": "Nombre que el cliente indico para la cita."
+          },
+          "chat_id": {
+            "type": "string",
+            "description": "Identificador del chat de Telegram del cliente."
+          }
+        },
+        "required": ["servicio", "inicio_iso", "nombre_cliente", "chat_id"]
+      }
+    },
+    {
+      "name": "consultar_stock",
+      "description": "Busca productos en la hoja 'catalogo' y devuelve precio y stock disponible. Es solo de lectura.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "termino_busqueda": {
+            "type": "string",
+            "description": "Texto a buscar, por ejemplo 'RAM DDR4 16GB' o 'SSD 512'."
+          },
+          "categoria": {
+            "type": "string",
+            "enum": ["computadora", "laptop", "ram", "ssd", "otro"],
+            "description": "Filtro opcional por categoria de producto."
+          }
+        },
+        "required": ["termino_busqueda"]
+      }
+    }
+  ]
+}

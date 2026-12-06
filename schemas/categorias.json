@@ -1,0 +1,15 @@
+{
+  "categorias": [
+    "saludo",
+    "horario",
+    "ubicacion",
+    "precio",
+    "stock",
+    "garantia",
+    "pagos",
+    "reclamo",
+    "soporte_tecnico",
+    "cita",
+    "otro"
+  ]
+}

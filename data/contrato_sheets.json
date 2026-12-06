@@ -1,0 +1,53 @@
+{
+  "descripcion": "Contrato de datos entre los 4 modulos. Cada hoja de Google Sheets debe tener EXACTAMENTE estas columnas, en este orden.",
+  "zona_horaria": "America/Lima",
+  "formato_fecha_hora": "ISO 8601 con zona, ej: 2026-12-07T09:15:32-05:00",
+  "hojas": {
+    "catalogo": {
+      "columnas": ["id_producto", "categoria", "nombre", "precio_pen", "stock", "stock_minimo", "actualizado"],
+      "escribe": "Manual / Integrante 1",
+      "lee": "n8n (consultar_stock), Power Automate"
+    },
+    "servicios": {
+      "columnas": ["id_servicio", "nombre", "precio_pen", "duracion_min", "incluye"],
+      "escribe": "Manual / Integrante 1",
+      "lee": "n8n (agendar_cita, respuestas de precio)"
+    },
+    "faq": {
+      "columnas": ["id_faq", "tema", "pregunta", "respuesta"],
+      "escribe": "Manual / Integrante 1",
+      "lee": "n8n (base de conocimiento)"
+    },
+    "negocio": {
+      "columnas": ["clave", "valor"],
+      "escribe": "Manual / Integrante 1",
+      "lee": "n8n (horario, ubicacion, pagos, garantia)"
+    },
+    "log_consultas": {
+      "columnas": ["id_consulta", "fecha_hora", "chat_id", "texto_usuario", "categoria", "respuesta_resumen", "derivado_asesor", "funcion_invocada", "latencia_ms"],
+      "escribe": "n8n (Integrante 1 y 2)",
+      "lee": "Power Automate (Integrante 3)"
+    },
+    "tickets": {
+      "columnas": ["id_ticket", "fecha_hora", "chat_id", "categoria", "prioridad", "resumen", "estado", "id_consulta_origen"],
+      "escribe": "n8n (funcion crear_ticket, Integrante 2)",
+      "lee": "Power Automate (Integrante 3)"
+    },
+    "citas": {
+      "columnas": ["id_cita", "fecha_hora_registro", "chat_id", "nombre_cliente", "servicio", "inicio", "fin", "id_evento_calendar", "estado"],
+      "escribe": "n8n (funcion agendar_cita, Integrante 2)",
+      "lee": "Power Automate (Integrante 3)"
+    }
+  },
+  "valores_permitidos": {
+    "catalogo.categoria": ["computadora", "laptop", "ram", "ssd", "otro"],
+    "log_consultas.categoria": "$categorias",
+    "log_consultas.derivado_asesor": ["TRUE", "FALSE"],
+    "log_consultas.funcion_invocada": ["ninguna", "crear_ticket", "agendar_cita", "consultar_stock"],
+    "tickets.categoria": ["reclamo", "soporte_tecnico", "otro"],
+    "tickets.prioridad": ["baja", "media", "alta"],
+    "tickets.estado": ["abierto", "en_proceso", "cerrado"],
+    "citas.servicio": ["diagnostico_pc", "limpieza_pc_escritorio", "limpieza_laptop", "instalacion_ssd"],
+    "citas.estado": ["confirmada", "cancelada"]
+  }
+}

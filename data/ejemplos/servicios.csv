@@ -1,0 +1,5 @@
+id_servicio,nombre,precio_pen,duracion_min,incluye
+diagnostico_pc,Diagnostico de PC,30,45,Revision de hardware y software con informe
+limpieza_pc_escritorio,Limpieza de PC de escritorio,60,60,Limpieza interna y cambio de pasta termica
+limpieza_laptop,Limpieza de laptop,90,90,Limpieza interna y cambio de pasta termica
+instalacion_ssd,Instalacion de SSD,40,45,Instalacion fisica; no incluye el disco

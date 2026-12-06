@@ -1,0 +1,21 @@
+# CARÁTULA
+
+**HERRAMIENTAS DE DESARROLLO PROFESIONAL TIC**
+
+**PROYECTO FINAL: Diseño e Implementación de una Solución Automatizada con Integración de Tecnologías Emergentes**
+
+Asistente de soporte técnico automatizado para PC Express (chatbot + IA + RPA + CI/CD)
+
+**ASESOR DEL CURSO:** ROJAS NIEVES, LUIS ALFONSO
+**SECCIÓN:** 48083 | **MODALIDAD:** PRESENCIAL
+
+**AUTORES:**
+BLAS YNOÑAN, FABRIZIO ALEX (U22324538)
+CHIQUINTA VERAMENDI, SERGIO ANDRÉ (U22201712)
+POMASUNCO FLORES, ANTHONY ANDRE (U22214568)
+PEDRAZA ALVARADO, GABRIEL FIDEL (U24317754)
+
+UNIVERSIDAD TECNOLÓGICA DEL PERÚ - INGENIERÍA DE SOFTWARE - CICLO X
+LIMA, DICIEMBRE DE 2026
+
+> TODO[I4]: ajustar mes/año de entrega y agregar el logo UTP al pasar el informe a Word.

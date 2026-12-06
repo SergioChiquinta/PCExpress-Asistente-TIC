@@ -1,0 +1,5 @@
+id_faq,tema,pregunta,respuesta
+F01,garantia,Cuanto dura la garantia,30 dias para servicios; no cubre fallas ajenas al servicio realizado
+F02,pagos,Que medios de pago aceptan,Efectivo / Yape / transferencia
+F03,cita,Como reservo una atencion tecnica,Indicando servicio / fecha y hora; el bot confirma antes de agendar
+F04,horario,Atienden domingos,No / los domingos permanecemos cerrados

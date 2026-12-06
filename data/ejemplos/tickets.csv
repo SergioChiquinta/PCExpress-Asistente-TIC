@@ -1,0 +1,4 @@
+id_ticket,fecha_hora,chat_id,categoria,prioridad,resumen,estado,id_consulta_origen
+T0001,2026-12-07T11:12:55-05:00,1005,reclamo,alta,Cliente indica cobro de mas en limpieza,abierto,C0005
+T0002,2026-12-07T11:48:25-05:00,1006,soporte_tecnico,alta,Laptop no enciende,en_proceso,C0006
+T0003,2026-12-06T16:20:00-05:00,1009,soporte_tecnico,baja,PC lenta al iniciar,cerrado,C0000
