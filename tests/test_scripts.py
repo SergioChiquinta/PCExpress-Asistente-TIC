@@ -57,11 +57,19 @@ def test_deploy_crea_si_no_existe():
     assert client.llamadas[0][0] == "create"
 
 
-def test_deploy_actualiza_si_ya_existe_por_nombre():
-    nombre = load_json(next((ROOT / "flows").glob("*.json")))["name"]
+def test_deploy_actualiza_si_ya_existe_por_nombre(tmp_path):
+    archivo = sorted((ROOT / "flows").glob("*.json"))[0]
+    nombre = load_json(archivo)["name"]
+
+    (tmp_path / archivo.name).write_bytes(archivo.read_bytes())
+
     client = FakeClient([{"id": "wf-99", "name": nombre}])
-    res = dep.deploy(client, ROOT / "flows")
-    assert res[0]["accion"] == "actualizado" and res[0]["id"] == "wf-99"
+
+    res = dep.deploy(client, tmp_path)
+
+    assert len(res) == 1
+    assert res[0]["accion"] == "actualizado"
+    assert res[0]["id"] == "wf-99"
     assert client.llamadas == [("update", "wf-99")]
 
 
