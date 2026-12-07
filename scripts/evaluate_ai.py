@@ -66,21 +66,47 @@ def parse_category(text: str, categories: list[str]) -> str:
     return cat if cat in categories else "INVALIDA"
 
 
+
 def call_gemini(model: str, key: str, body: dict) -> dict:
-    resp = requests.post(API.format(model=model), headers={"x-goog-api-key": key}, json=body, timeout=60)
-    if not resp.ok:
-        raise RuntimeError(f"Gemini HTTP {resp.status_code}: {resp.text[:300]}")
-    return resp.json()
+    max_intentos = 4
+
+    for intento in range(max_intentos):
+        resp = requests.post(
+            API.format(model=model),
+            headers={"x-goog-api-key": key},
+            json=body,
+            timeout=60
+        )
+
+        if resp.ok:
+            return resp.json()
+
+        if resp.status_code == 503 and intento < max_intentos - 1:
+            espera = 5 * (2 ** intento)
+
+            print(
+                f"Servidor saturado (503). "
+                f"Reintentando en {espera} segundos..."
+            )
+
+            time.sleep(espera)
+            continue
+
+        raise RuntimeError(
+            f"Gemini HTTP {resp.status_code}: {resp.text}"
+        )
+
 
 
 def eval_clasificacion(cases, model, key, categories, pausa):
     prompt = (PROMPTS_DIR / "classifier_prompt.md").read_text(encoding="utf-8")
     out = []
     for c in cases:
+        print(f"Evaluando caso {c['id']}/{len(cases)}...", flush=True)
         body = {
             "systemInstruction": {"parts": [{"text": prompt}]},
             "contents": [{"role": "user", "parts": [{"text": c["texto"]}]}],
-            "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
+            "generationConfig": {"temperature": 0, "responseMimeType": "application/json", "thinkingConfig": {"thinkingLevel": "MINIMAL"}},
         }
         t0 = time.perf_counter()
         data = call_gemini(model, key, body)
@@ -95,26 +121,59 @@ def eval_clasificacion(cases, model, key, categories, pausa):
 
 def eval_funciones(cases, model, key, pausa):
     system = (PROMPTS_DIR / "system_prompt.md").read_text(encoding="utf-8").replace(
-        "{{BASE_CONOCIMIENTO}}", "Horario: lunes a sabado 9:00-18:00. Servicios: diagnostico S/ 30, "
-        "limpieza PC S/ 60, limpieza laptop S/ 90, instalacion SSD S/ 40. Pagos: efectivo, Yape, transferencia. "
-        "Garantia: 30 dias para servicios.")
+        "{{BASE_CONOCIMIENTO}}",
+        "Horario: lunes a sabado 9:00-18:00. Servicios: diagnostico S/ 30, "
+        "limpieza PC S/ 60, limpieza laptop S/ 90, instalacion SSD S/ 40. "
+        "Pagos: efectivo, Yape, transferencia. "
+        "Garantia: 30 dias para servicios."
+    )
+
+    # NUEVO: Contexto tecnico de prueba
+    system += (
+        "\n\n# CONTEXTO TECNICO DE PRUEBA\n"
+        "chat_id: TEST-001\n"
+        "Utiliza este identificador en las herramientas que lo requieran. "
+        "No solicites el chat_id al cliente ni inventes otro."
+    )
+
     tools = [load_json(SCHEMAS_DIR / "function_declarations.json")]
     out = []
+
     for c in cases:
+        print(f"Evaluando caso {c['id']}/{len(cases)}...", flush=True)
+
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": c["texto"]}]}],
             "tools": tools,
-            "generationConfig": {"temperature": 0},
+            "generationConfig": {
+                "temperature": 0,
+                "thinkingConfig": {
+                    "thinkingLevel": "MINIMAL"
+                }
+            },
         }
+
         t0 = time.perf_counter()
         data = call_gemini(model, key, body)
         ms = round((time.perf_counter() - t0) * 1000)
+
         parts = data["candidates"][0]["content"].get("parts", [])
-        llamada = next((p["functionCall"]["name"] for p in parts if "functionCall" in p), None)
-        out.append({"id": c["id"], "texto": c["texto"], "esperado": c["funcion_esperada"],
-                    "obtenido": llamada, "latencia_ms": ms})
+        llamada = next(
+            (p["functionCall"]["name"] for p in parts if "functionCall" in p),
+            None
+        )
+
+        out.append({
+            "id": c["id"],
+            "texto": c["texto"],
+            "esperado": c["funcion_esperada"],
+            "obtenido": llamada,
+            "latencia_ms": ms
+        })
+
         time.sleep(pausa)
+
     return out
 
 
@@ -123,6 +182,11 @@ def main() -> int:
     ap.add_argument("--mode", choices=["clasificacion", "funciones"], default="clasificacion")
     ap.add_argument("--limit", type=int, default=0, help="Evaluar solo los primeros N casos")
     ap.add_argument("--pausa", type=float, default=1.0, help="Segundos entre llamadas (límites de cuota)")
+    ap.add_argument(
+    "--holdout",
+    action="store_true",
+    help="Evaluar el dataset independiente"
+)
     args = ap.parse_args()
 
     key = os.getenv("GEMINI_API_KEY", "")
@@ -130,7 +194,8 @@ def main() -> int:
         print("ERROR: falta GEMINI_API_KEY", file=sys.stderr)
         return 1
     model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
-    cases = load_json(DATA_DIR / "casos_prueba.json")
+    dataset = "casos_holdout.json" if args.holdout else "casos_prueba.json"
+    cases = load_json(DATA_DIR / dataset)
     if args.limit:
         cases = cases[: args.limit]
 
@@ -146,7 +211,8 @@ def main() -> int:
     metrics = compute_metrics(results)
     metrics.update({"modo": args.mode, "modelo": model})
     REPORTS_DIR.mkdir(exist_ok=True)
-    (REPORTS_DIR / f"metricas_ia_{args.mode}.json").write_text(
+    sufijo = "_holdout" if args.holdout else ""
+    (REPORTS_DIR / f"metricas_ia_{args.mode}{sufijo}.json").write_text(
         json.dumps({"metricas": metrics, "detalle": results}, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"Modo: {args.mode} | Modelo: {model}")
