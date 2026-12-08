@@ -32,7 +32,13 @@ def flujo_ok():
 
 
 def test_detecta_conexion_a_nodo_inexistente(flujo_ok):
-    flujo_ok["connections"]["Preparar datos"]["main"][0][0]["node"] = "NoExiste"
+    conexion = next(
+        destino
+        for nodo in flujo_ok["connections"].values()
+        for salida in nodo.get("main", [])
+        for destino in salida
+    )
+    conexion["node"] = "NoExiste"
     assert any("inexistente" in e for e in v.validate_flow(flujo_ok))
 
 
