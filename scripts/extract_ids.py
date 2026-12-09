@@ -4,8 +4,9 @@ Es la forma más fiable de obtener los ids: no hay que buscarlos en las URLs de 
 Imprime solo en pantalla; NO escribe nada. Usa el export ANTES de anonimizarlo
 (guárdalo en la carpeta local/, que está en .gitignore).
 
-Uso:
-  python scripts/extract_ids.py local/chatbot_export.json local/modulo2_export.json
+Uso (PowerShell, desde la raíz del proyecto; la carpeta local/ va DENTRO del proyecto):
+  python scripts/extract_ids.py local                                   # lee todos los .json de la carpeta
+  python scripts/extract_ids.py "local/PC Express - Chatbot.json" "local/PC Express - Modulo 2 IA.json"
 """
 from __future__ import annotations
 
@@ -44,13 +45,47 @@ def extract(wf: dict) -> dict[str, set[str]]:
     return found
 
 
+def _resolver(argv: list[str]) -> list[Path]:
+    """Acepta archivos (con o sin .json) o carpetas con exports."""
+    archivos: list[Path] = []
+    for a in argv:
+        p = Path(a)
+        if p.is_dir():
+            archivos += sorted(p.glob("*.json"))
+        elif p.is_file():
+            archivos.append(p)
+        elif p.with_name(p.name + ".json").is_file():
+            archivos.append(p.with_name(p.name + ".json"))
+        else:
+            raise FileNotFoundError(a)
+    return archivos
+
+
 def main(argv: list[str]) -> int:
     if not argv:
         print(__doc__)
         return 1
+    try:
+        archivos = _resolver(argv)
+    except FileNotFoundError as e:
+        print(f"ERROR: no existe '{e}'.")
+        print(f"  Estás en: {Path.cwd()}")
+        print("  - La carpeta local\\ debe estar DENTRO del proyecto (no en C:\\local).")
+        print("  - Los archivos descargados de n8n terminan en .json (ej. \"PC Express - Chatbot.json\").")
+        print("  - Para ver qué hay:  dir local")
+        return 1
+    if not archivos:
+        print("ERROR: no se encontró ningún .json en la ruta indicada.")
+        return 1
     total: dict[str, set[str]] = {}
-    for f in argv:
-        for k, vals in extract(json.loads(Path(f).read_text(encoding="utf-8"))).items():
+    for f in archivos:
+        try:
+            wf = json.loads(f.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            print(f"ERROR: '{f}' no es un JSON válido de n8n ({e})")
+            return 1
+        print(f"# leído: {f}", file=sys.stderr)
+        for k, vals in extract(wf).items():
             total.setdefault(k, set()).update(vals)
     if not total:
         print("No se encontraron ids reales (¿el export ya está anonimizado?).")
