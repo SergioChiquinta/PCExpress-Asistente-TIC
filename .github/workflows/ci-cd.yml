@@ -19,7 +19,7 @@ permissions:
 env:
   PYTHON_VERSION: "3.12"
   # Cambiar a "true" en la Semana 3: exige flujo completo, sin TODO en el informe, etc.
-  STRICT_MODE: "false"
+  STRICT_MODE: "true"
 
 jobs:
   # ───────────────────────── ETAPA 1: VALIDACIÓN ─────────────────────────
