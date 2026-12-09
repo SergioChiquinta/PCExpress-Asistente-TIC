@@ -19,7 +19,7 @@ from openpyxl import load_workbook  # noqa: E402
 
 from rpa.referencia_reporte import leer_csv, resumen_diario  # noqa: E402
 
-HOJA_RESUMEN, HOJA_CATEGORIAS, HOJA_STOCK = "Resumen", "Porcategoria", "Stockbajo"
+HOJA_RESUMEN, HOJA_CATEGORIAS, HOJA_STOCK = "Resumen", "PorCategoria", "StockBajo"
 ETIQUETAS = ["Fecha", "Total de consultas", "Derivadas a asesor", "% derivadas",
              "Latencia promedio (ms)", "Tickets pendientes"]
 ENCABEZADOS = {HOJA_CATEGORIAS: ["Categoria", "Consultas"], HOJA_STOCK: ["Producto", "Stock", "Stock minimo"]}
