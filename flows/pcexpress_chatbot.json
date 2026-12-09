@@ -2,47 +2,722 @@
   "name": "PC Express - Chatbot",
   "nodes": [
     {
-      "parameters": { "updates": ["message"], "additionalFields": {} },
-      "id": "11111111-1111-4111-8111-111111111111",
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
       "name": "Recibir consulta",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.1,
-      "position": [0, 0],
-      "credentials": { "telegramApi": { "id": "REEMPLAZAR", "name": "Telegram PC Express" } }
+      "position": [
+        0,
+        176
+      ],
+      "id": "29f7916b-eb4b-4bb0-9320-ddec06cff0ff",
+      "credentials": {
+        "telegramApi": {
+          "id": "REEMPLAZAR_ID_CREDENCIAL",
+          "name": "telegramApi"
+        }
+      }
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            { "id": "a1", "name": "pregunta", "value": "={{ $json.message.text }}", "type": "string" },
-            { "id": "a2", "name": "chat_id", "value": "={{ String($json.message.chat.id) }}", "type": "string" }
-          ]
+        "jsCode": "const update = $input.first().json;\nconst msg = update.message;\nif (msg?.chat?.type !== 'private' || msg.from?.is_bot || msg.chat.id == null ||\n    msg.message_id == null) return [];\n\nconst chat_id = String(msg.chat.id);\nconst pregunta = typeof msg.text === 'string' ? msg.text.trim() : '';\nconst recibido_ms = Date.now();\nreturn [{json: {\n  id_consulta: 'TG-' + chat_id + '-' + msg.message_id,\n  chat_id,\n  pregunta,\n  recibido_ms,\n  fecha_hora: $now.setZone('America/Lima').toISO()\n}}];"
+      },
+      "name": "Preparar consulta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        176
+      ],
+      "id": "91c8f3e9-a5e7-44bb-9690-97609a951605"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "consulta-texto",
+              "leftValue": "={{ $json.pregunta.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
         },
         "options": {}
       },
-      "id": "22222222-2222-4222-8222-222222222222",
-      "name": "Preparar datos",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [260, 0]
+      "name": "Tiene texto",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        176
+      ],
+      "id": "3a794e86-d420-4e1b-afb5-98956e168348"
     },
     {
       "parameters": {
-        "chatId": "={{ $json.chat_id }}",
-        "text": "Flujo base de PC Express: pendiente de implementar (Integrante 1).",
-        "additionalFields": { "appendAttribution": false }
+        "jsCode": "return [{json:{categoria:'otro', funcion_invocada:'ninguna', derivado_asesor:false,\n                respuesta:'Por ahora solo puedo leer mensajes de texto. Escribe tu consulta sobre PC Express.'}}];"
       },
-      "id": "33333333-3333-4333-8333-333333333333",
-      "name": "Enviar respuesta",
+      "name": "Pedir mensaje de texto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        496
+      ],
+      "id": "54f7b71b-0c2a-45be-80fc-37cb5f75eabd"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{categoria:'otro', funcion_invocada:'ninguna', derivado_asesor:false,\n                respuesta:'No pude procesar tu consulta en este momento. Intenta nuevamente más tarde.'}}];"
+      },
+      "name": "Preparar aviso de error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        320
+      ],
+      "id": "8284e869-8675-4044-967d-ae69054bca4c"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REEMPLAZAR_ID_GOOGLE_SHEETS"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "negocio"
+        },
+        "options": {}
+      },
+      "name": "Leer negocio",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        656,
+        0
+      ],
+      "id": "66151896-b39b-4a19-bc14-46199ec07d76",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR_ID_CREDENCIAL",
+          "name": "googleSheetsOAuth2Api"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REEMPLAZAR_ID_GOOGLE_SHEETS"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "servicios"
+        },
+        "options": {}
+      },
+      "name": "Leer servicios",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        880,
+        0
+      ],
+      "id": "71fcd06c-9f3a-443f-97c7-a41d2eb0d010",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR_ID_CREDENCIAL",
+          "name": "googleSheetsOAuth2Api"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REEMPLAZAR_ID_GOOGLE_SHEETS"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "faq"
+        },
+        "options": {}
+      },
+      "name": "Leer faq",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1104,
+        0
+      ],
+      "id": "dcaa92c0-3855-4ffe-adc3-d78a6e58f543",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR_ID_CREDENCIAL",
+          "name": "googleSheetsOAuth2Api"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Preparar consulta').first().json;\nconst clean = value => String(value ?? '').trim();\nfunction getRows(nodeName, key) {\n  return $(nodeName).all().map(item => item.json).filter(row => clean(row[key]));\n}\nconst sections = [\n  ['Negocio', getRows('Leer negocio','clave').filter(r => clean(r.valor))\n    .map(r => ({clave:clean(r.clave), valor:clean(r.valor)}))],\n  ['Servicios', getRows('Leer servicios','id_servicio').filter(r => clean(r.nombre))\n    .map(r => ({id:clean(r.id_servicio), nombre:clean(r.nombre),\n               precio_pen:clean(r.precio_pen), duracion_min:clean(r.duracion_min),\n               incluye:clean(r.incluye)}))],\n  ['Preguntas frecuentes', getRows('Leer faq','id_faq').filter(r => clean(r.pregunta) && clean(r.respuesta))\n    .map(r => ({tema:clean(r.tema), pregunta:clean(r.pregunta), respuesta:clean(r.respuesta)}))]\n];\nif (!sections.some(([, records]) => records.length)) throw new Error('Base de conocimiento vacía');\nconst base_conocimiento = sections.map(([title, records]) =>\n  title + ': ' + JSON.stringify(records)).join('\\n')\n  + '\\nPara confirmar precio de un producto o stock, usa consultar_stock en el catálogo vigente.';\nreturn [{json:{id_consulta:ctx.id_consulta,chat_id:ctx.chat_id,\n               pregunta:ctx.pregunta,base_conocimiento}}];"
+      },
+      "name": "Construir base de conocimiento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        0
+      ],
+      "id": "df2f1197-f45a-493f-94a0-45ba9060efd8",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "REEMPLAZAR_ID_WORKFLOW",
+          "mode": "list",
+          "cachedResultName": "PC Express - Modulo 2 IA"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_consulta": "={{ $json.id_consulta }}",
+            "chat_id": "={{ String($json.chat_id ?? \"\").trim() }}",
+            "pregunta": "={{ $json.pregunta }}",
+            "base_conocimiento": "={{ String($json.base_conocimiento ?? \"\").trim() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id_consulta",
+              "displayName": "id_consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "pregunta",
+              "displayName": "pregunta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "base_conocimiento",
+              "displayName": "base_conocimiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "name": "Consultar IA de Alex",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1760,
+        0
+      ],
+      "id": "00430966-5846-423d-9785-fc8781e69301",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json;\nconst categorias = [\"saludo\", \"horario\", \"ubicacion\", \"precio\", \"stock\", \"garantia\", \"pagos\", \"reclamo\", \"soporte_tecnico\", \"cita\", \"otro\"];\nconst funciones = [\"ninguna\", \"crear_ticket\", \"agendar_cita\", \"consultar_stock\"];\nif (typeof output.respuesta !== 'string' || !output.respuesta.trim() ||\n    !categorias.includes(output.categoria) || !funciones.includes(output.funcion_invocada) ||\n    typeof output.derivado_asesor !== 'boolean') {\n  throw new Error('El subflujo de IA no devolvió una respuesta con el contrato esperado');\n}\nreturn [{json:{...output,respuesta:Array.from(output.respuesta.trim()).slice(0,1950).join('')}}];"
+      },
+      "name": "Validar respuesta IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1984,
+        0
+      ],
+      "id": "fc04a60d-5718-43eb-98c8-85c96e47459b",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Preparar consulta').first().json.chat_id }}",
+        "text": "={{ $json.respuesta }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Enviar respuesta Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [520, 0],
-      "credentials": { "telegramApi": { "id": "REEMPLAZAR", "name": "Telegram PC Express" } }
+      "position": [
+        2384,
+        176
+      ],
+      "id": "bdb5f4a2-d516-41ad-b9bf-5e6281ecdabc",
+      "credentials": {
+        "telegramApi": {
+          "id": "REEMPLAZAR_ID_CREDENCIAL",
+          "name": "telegramApi"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const {categoria,respuesta,funcion_invocada,derivado_asesor} = $input.first().json;\nreturn [{json:{categoria,respuesta,funcion_invocada,derivado_asesor}}];"
+      },
+      "name": "Preparar salida",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        176
+      ],
+      "id": "a94f940b-7798-4cde-a8fb-695a190982a6"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Preparar consulta').first().json;\nconst out = $('Preparar salida').first().json;\nconst enviado = $input.first().json.ok === true;\nconst resumen = Array.from(out.respuesta.replace(/\\s+/g, ' ').trim()).slice(0, 500).join('');\nreturn [{json:{\n  id_consulta: ctx.id_consulta,\n  fecha_hora: ctx.fecha_hora,\n  chat_id: ctx.chat_id,\n  texto_usuario: ctx.pregunta || '[mensaje sin texto]',\n  categoria: out.categoria,\n  respuesta_resumen: enviado ? resumen : '[fallo de envío a Telegram] ' + resumen,\n  derivado_asesor: out.derivado_asesor ? 'TRUE' : 'FALSE',\n  funcion_invocada: out.funcion_invocada,\n  latencia_ms: Math.max(0, Date.now() - ctx.recibido_ms)\n}}];"
+      },
+      "name": "Preparar fila del log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2608,
+        176
+      ],
+      "id": "93fe6b32-9e6c-4705-947f-a965f0787a38"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REEMPLAZAR_ID_GOOGLE_SHEETS"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "log_consultas"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id_consulta"
+          ],
+          "schema": [
+            {
+              "id": "id_consulta",
+              "displayName": "id_consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fecha_hora",
+              "displayName": "fecha_hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "texto_usuario",
+              "displayName": "texto_usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "respuesta_resumen",
+              "displayName": "respuesta_resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "derivado_asesor",
+              "displayName": "derivado_asesor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "funcion_invocada",
+              "displayName": "funcion_invocada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latencia_ms",
+              "displayName": "latencia_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "error",
+          "useAppend": true
+        }
+      },
+      "name": "Registrar consulta",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2816,
+        176
+      ],
+      "id": "dce502c1-4295-4b83-b653-6bf1d0390b49",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR_ID_CREDENCIAL",
+          "name": "googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $('Preparar fila del log').first().json;\nif (row.respuesta_resumen.startsWith('[fallo de envío a Telegram] ')) {\n  throw new Error('No se entregó la respuesta en Telegram. Consulta registrada en Sheets.');\n}\nreturn $input.all();"
+      },
+      "name": "Verificar entrega",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        176
+      ],
+      "id": "3c217ebe-6a7f-438f-883d-25840e2cde5c"
     }
   ],
   "connections": {
-    "Recibir consulta": { "main": [[{ "node": "Preparar datos", "type": "main", "index": 0 }]] },
-    "Preparar datos": { "main": [[{ "node": "Enviar respuesta", "type": "main", "index": 0 }]] }
+    "Recibir consulta": {
+      "main": [
+        [
+          {
+            "node": "Preparar consulta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar consulta": {
+      "main": [
+        [
+          {
+            "node": "Tiene texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tiene texto": {
+      "main": [
+        [
+          {
+            "node": "Leer negocio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pedir mensaje de texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer negocio": {
+      "main": [
+        [
+          {
+            "node": "Leer servicios",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar aviso de error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer servicios": {
+      "main": [
+        [
+          {
+            "node": "Leer faq",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar aviso de error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer faq": {
+      "main": [
+        [
+          {
+            "node": "Construir base de conocimiento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar aviso de error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Construir base de conocimiento": {
+      "main": [
+        [
+          {
+            "node": "Consultar IA de Alex",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar aviso de error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar IA de Alex": {
+      "main": [
+        [
+          {
+            "node": "Validar respuesta IA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar aviso de error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar respuesta IA": {
+      "main": [
+        [
+          {
+            "node": "Preparar salida",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar aviso de error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir mensaje de texto": {
+      "main": [
+        [
+          {
+            "node": "Preparar salida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar aviso de error": {
+      "main": [
+        [
+          {
+            "node": "Preparar salida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar salida": {
+      "main": [
+        [
+          {
+            "node": "Enviar respuesta Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar respuesta Telegram": {
+      "main": [
+        [
+          {
+            "node": "Preparar fila del log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar fila del log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar fila del log": {
+      "main": [
+        [
+          {
+            "node": "Registrar consulta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar consulta": {
+      "main": [
+        [
+          {
+            "node": "Verificar entrega",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "settings": { "executionOrder": "v1" }
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  }
 }

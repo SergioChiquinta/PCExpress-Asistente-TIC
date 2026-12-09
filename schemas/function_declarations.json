@@ -8,12 +8,20 @@
         "properties": {
           "categoria": {
             "type": "string",
-            "enum": ["reclamo", "soporte_tecnico", "otro"],
+            "enum": [
+              "reclamo",
+              "soporte_tecnico",
+              "otro"
+            ],
             "description": "Tipo de ticket."
           },
           "prioridad": {
             "type": "string",
-            "enum": ["baja", "media", "alta"],
+            "enum": [
+              "baja",
+              "media",
+              "alta"
+            ],
             "description": "Prioridad justificada por lo que escribio el cliente (alta solo si hay molestia fuerte o el equipo no funciona)."
           },
           "resumen": {
@@ -29,18 +37,28 @@
             "description": "Id de la fila de log_consultas que origino el ticket."
           }
         },
-        "required": ["categoria", "prioridad", "resumen", "chat_id"]
+        "required": [
+          "categoria",
+          "prioridad",
+          "resumen",
+          "chat_id"
+        ]
       }
     },
     {
       "name": "agendar_cita",
-      "description": "Crea un evento en Google Calendar para un servicio tecnico. Solo se invoca cuando el cliente ya confirmo servicio, fecha y hora.",
+      "description": "Propone una cita tecnica con todos los datos necesarios. El sistema externo valida la confirmacion antes de crear el evento en Google Calendar.",
       "parameters": {
         "type": "object",
         "properties": {
           "servicio": {
             "type": "string",
-            "enum": ["diagnostico_pc", "limpieza_pc_escritorio", "limpieza_laptop", "instalacion_ssd"],
+            "enum": [
+              "diagnostico_pc",
+              "limpieza_pc_escritorio",
+              "limpieza_laptop",
+              "instalacion_ssd"
+            ],
             "description": "Servicio solicitado, segun la hoja 'servicios'."
           },
           "inicio_iso": {
@@ -56,7 +74,12 @@
             "description": "Identificador del chat de Telegram del cliente."
           }
         },
-        "required": ["servicio", "inicio_iso", "nombre_cliente", "chat_id"]
+        "required": [
+          "servicio",
+          "inicio_iso",
+          "nombre_cliente",
+          "chat_id"
+        ]
       }
     },
     {
@@ -71,11 +94,19 @@
           },
           "categoria": {
             "type": "string",
-            "enum": ["computadora", "laptop", "ram", "ssd", "otro"],
+            "enum": [
+              "computadora",
+              "laptop",
+              "ram",
+              "ssd",
+              "otro"
+            ],
             "description": "Filtro opcional por categoria de producto."
           }
         },
-        "required": ["termino_busqueda"]
+        "required": [
+          "termino_busqueda"
+        ]
       }
     }
   ]

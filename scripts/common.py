@@ -9,10 +9,15 @@ from typing import Iterator
 
 ROOT = Path(__file__).resolve().parent.parent
 FLOWS_DIR = ROOT / "flows"
+DEV_FLOWS_DIR = FLOWS_DIR / "dev"          # flujos de apoyo: NO se despliegan
+M2_FLOW = FLOWS_DIR / "pc_express_modulo_2_ia.json"
+M2_FLOW_NAME = "PC Express - Modulo 2 IA"
+CHATBOT_FLOW = FLOWS_DIR / "pcexpress_chatbot.json"   # lo aporta el Integrante 1
 PROMPTS_DIR = ROOT / "prompts"
 SCHEMAS_DIR = ROOT / "schemas"
 DATA_DIR = ROOT / "data"
 SAMPLES_DIR = DATA_DIR / "ejemplos"
+EVIDENCIAS_DIR = ROOT / "docs" / "evidencias"
 REPORTS_DIR = ROOT / "reports"
 INFORME_DIR = ROOT / "docs" / "informe"
 
@@ -32,7 +37,7 @@ TEXT_EXTENSIONS = {
     ".json", ".md", ".py", ".yml", ".yaml", ".txt", ".csv",
     ".ini", ".toml", ".example", ".xaml",
 }
-SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", ".pytest_cache", "reports", "node_modules"}
+SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", ".pytest_cache", "reports", "node_modules", "local"}
 SKIP_FILES = {".env"}  # archivo local, ignorado por git
 
 
@@ -74,3 +79,31 @@ def find_secrets(root: Path = ROOT) -> list[tuple[Path, str]]:
             if patron.search(text):
                 hallazgos.append((path.relative_to(root), tipo))
     return hallazgos
+
+
+def flow_files(include_dev: bool = False) -> list[Path]:
+    """Flujos de producción (flows/*.json). Con include_dev añade flows/dev/*.json."""
+    files = sorted(FLOWS_DIR.glob("*.json"))
+    if include_dev:
+        files += sorted(DEV_FLOWS_DIR.glob("*.json"))
+    return files
+
+
+def gemini_models_in_flow(wf: dict) -> set[str]:
+    """Modelos de Gemini usados en las llamadas HTTP de un flujo."""
+    modelos: set[str] = set()
+    for n in wf.get("nodes", []):
+        url = str(n.get("parameters", {}).get("url", ""))
+        m = re.search(r"generativelanguage\.googleapis\.com/[^/]+/models/([^:/]+):", url)
+        if m:
+            modelos.add(m.group(1))
+    return modelos
+
+
+def default_gemini_model() -> str:
+    """Modelo por defecto = el que usa el flujo del Módulo 2 (fuente única de verdad)."""
+    if M2_FLOW.exists():
+        modelos = gemini_models_in_flow(load_json(M2_FLOW))
+        if len(modelos) == 1:
+            return next(iter(modelos))
+    return "gemini-3.5-flash"

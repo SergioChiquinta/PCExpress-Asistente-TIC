@@ -16,6 +16,12 @@ reports/*
 # Informe consolidado (se genera con scripts/build_informe.py)
 docs/informe_final.md
 
+# Exports locales de n8n con ids reales (antes de anonimizar) y datos de prueba locales
+local/
+
+# Herramientas de IDE/agentes (no forman parte del proyecto)
+.github/modernize/
+
 # Sistema
 .DS_Store
 Thumbs.db

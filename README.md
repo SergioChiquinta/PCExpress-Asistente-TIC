@@ -23,48 +23,37 @@ Cliente (Telegram)
 
 | Carpeta | Contenido | Dueño |
 |---|---|---|
-| `flows/` | Flujos de n8n exportados (`.json`) | Integrante 1 |
-| `prompts/` | Prompt de sistema y de clasificación | Integrante 2 |
-| `schemas/` | Declaración de funciones (function calling) y categorías | Integrante 2 |
-| `rpa/` | Flujo de Power Automate + evidencias + referencia en Python | Integrante 3 |
-| `data/` | Contrato de datos, CSV de ejemplo, dataset de 32 casos de IA | Todos |
+| `flows/` | Flujos de n8n anonimizados (`pcexpress_chatbot.json`, `pc_express_modulo_2_ia.json`; `dev/` no se despliega) | Integrantes 1 y 2 |
+| `prompts/`, `schemas/` | Prompts y funciones de la IA. **Se derivan del flujo** (`scripts/sync_prompts.py`) | Integrante 2 |
+| `rpa/` | Power Automate: especificación del reporte, validador, capturas, referencia en Python | Integrante 3 |
+| `data/` | Contrato de datos, CSV de ejemplo, datasets de IA (principal y holdout) | Todos |
 | `tests/` | Pruebas automáticas (pytest) | Integrante 4 |
-| `scripts/` | Validación, despliegue a n8n, métricas de IA, reporte, informe | Integrante 4 |
-| `docs/` | Guía del equipo, arquitectura, **informe por secciones** | Todos |
+| `scripts/` | Validación, despliegue a n8n, diagnóstico, anonimizador, métricas de IA, informe | Integrante 4 |
+| `docs/` | Guías, configuración, **informe por secciones**, evidencias de métricas | Todos |
 | `.github/workflows/` | Pipeline CI/CD | Integrante 4 |
 
 ## Inicio rápido (local)
 
-```bash
+```powershell
 python -m venv .venv
-.venv\Scripts\activate          # Windows (PowerShell)  |  source .venv/bin/activate (Linux/Mac)
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python scripts/validate_repo.py   # Etapa 1: validación
-pytest                            # Etapa 2: pruebas
-python scripts/deploy_n8n.py --dry-run   # Etapa 3 simulada (sin llamar a n8n)
-python scripts/build_informe.py   # avance del informe + docs/informe_final.md
+python scripts/validate_repo.py          # Etapa 1: validación
+pytest                                   # Etapa 2: pruebas
+python scripts/deploy_n8n.py --dry-run   # Etapa 3 simulada: orden de despliegue y configuración pendiente
 ```
+Para desplegar a n8n o medir la IA hacen falta variables: **[`docs/configuracion.md`](docs/configuracion.md)** (cómo obtenerlas, `.env`, GitHub Secrets/Variables).
 
 ## Pipeline CI/CD (`.github/workflows/ci-cd.yml`)
 
-1. **Validación**: estructura, JSON de flujos, prompts, ausencia de secretos.
-2. **Pruebas**: `pytest` (flujos, prompts, esquemas, dataset, contrato de datos, scripts).
-3. **Despliegue**: crea/actualiza los flujos en n8n por su API REST. **Solo corre si las pruebas pasan** y el push es a `main`.
+1. **Validación**: estructura, JSON de flujos, **privacidad** (sin ids reales de tu instancia), prompts **sincronizados con el flujo**, sin secretos.
+2. **Pruebas**: `pytest` (flujos, contrato de datos, prompts, esquemas, dataset, despliegue, herramientas, reporte RPA).
+3. **Despliegue**: crea/actualiza en n8n por API REST — subflujo primero, sustituye marcadores, inyecta credenciales. **Solo en push a `main` y solo si las pruebas pasan.** Si falta configuración, **se niega a desplegar** (no sobrescribe n8n).
+- *(manual)* **Evaluación de IA**: mide precisión y latencia de Gemini.
 
-Más detalle y cómo demostrarlo en el video: [`docs/pipeline.md`](docs/pipeline.md).
+Detalle y cómo demostrarlo en el video: [`docs/pipeline.md`](docs/pipeline.md).
 
-### GitHub Secrets / Variables necesarios
-(Repo → Settings → Secrets and variables → Actions)
-
-| Nombre | Tipo | Uso |
-|---|---|---|
-| `N8N_BASE_URL` | Secret | `https://TU-INSTANCIA.app.n8n.cloud` |
-| `N8N_API_KEY` | Secret | n8n → Settings → n8n API |
-| `GEMINI_API_KEY` | Secret | Evaluación de IA (opcional, manual) |
-| `GEMINI_MODEL` | Variable (opcional) | Por defecto `gemini-3.5-flash` |
-
-> ⚠️ **La API de n8n no está disponible en el free trial de n8n Cloud** (sí en Starter/Pro/Enterprise y en self-hosted). Verificar antes de comprometerse con el despliegue real.
+> ⚠️ **La API de n8n no está disponible en el free trial de n8n Cloud** (sí en planes de pago y self-hosted).
 
 ## Equipo y guía de trabajo
-
-Ver [`docs/00_GUIA_EQUIPO.md`](docs/00_GUIA_EQUIPO.md).
+[`docs/00_GUIA_EQUIPO.md`](docs/00_GUIA_EQUIPO.md)

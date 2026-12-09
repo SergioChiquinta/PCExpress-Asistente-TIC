@@ -34,52 +34,46 @@ git push -u origin modulo-1-chatbot         # luego abrir Pull Request en GitHub
 
 ---
 
-## 👤 Integrante 1: Chatbot y base de conocimiento (n8n + Telegram)
-**Carpeta:** `flows/` · **Informe:** 2.2, 2.6 (Sheets), 4.1, 5.3 (latencia), 5.4, 6.1
+## Estado actual y lo que sigue
 
-Pasos:
-1. Crear el bot en Telegram con BotFather y la credencial en n8n.
-2. Reemplazar `flows/pcexpress_chatbot.json` por tu flujo real: *Telegram Trigger → leer hojas `negocio`, `servicios`, `faq`, `catalogo` → armar `BASE_CONOCIMIENTO` → (módulo 2: Gemini) → responder → agregar fila en `log_consultas`*.
-3. Agregar memoria de conversación (limitación de TA4).
-4. Registrar en `log_consultas` TODAS las columnas del contrato, incluida `latencia_ms` (hora de respuesta − hora de recepción).
-5. Manejar errores y mensajes sin texto (fotos, stickers).
-6. **Exportar el flujo**: n8n → menú del flujo → *Download* → guardar en `flows/` con nombre descriptivo. Revisar que el JSON **no contenga tokens** (las credenciales exportadas solo tienen id y nombre).
-7. Correr `python scripts/validate_repo.py && pytest`.
+| Módulo | Estado | Pendiente principal |
+|---|---|---|
+| 1 Chatbot (Integrante 1) | Flujo hecho: Telegram → Sheets → subflujo IA → respuesta → `log_consultas` | Probar de punta a punta con el subflujo real; sección 4.1/6.1 del informe |
+| 2 IA (Integrante 2) | Subflujo hecho (memoria, ticket, cita con confirmación) | Re-medir con prompts finales (antes/después), cerrar pruebas pendientes de `docs/modulo_2_ia.md`, sección 4.2/5.3 |
+| 3 RPA (Integrante 3) | En curso | Todo el módulo: ver `rpa/README.md` y `rpa/especificacion_reporte.md` |
+| 4 CI/CD (Integrante 4) | Pipeline, despliegue, validaciones y herramientas listos | Configurar secrets/variables, despliegue real, evidencias, informe y video |
 
-Definition of Done: el bot responde horario/precio/stock con datos de la hoja, escribe en `log_consultas`, pasa el pipeline.
+### Acuerdos de integración entre módulos 1 y 2 (pendientes de cerrar)
+- **`derivado_asesor`**: hoy el subflujo lo devuelve `true` solo cuando crea un ticket. Si el bot responde "consulta con un asesor" (producto sin datos) sale `false`, y el reporte subestima el % derivado. Integrantes 1 y 2 deben fijar la regla y ajustarla en el subflujo.
+- En la ruta de error del chatbot (`Preparar aviso de error`) `derivado_asesor` es `false`; decidir si debe ser `TRUE`.
 
-## 👤 Integrante 2: IA, clasificación y function calling (Gemini)
-**Carpeta:** `prompts/`, `schemas/`, `data/casos_prueba.json` · **Informe:** 2.3, 3.3, 4.2, 5.3 (métricas de IA), 5.4
+## Cómo exportar un flujo de n8n al repo (todos)
+1. n8n → menú `⋯` del flujo → *Download*.
+2. Guardar en `flows/` (reemplazando el archivo del mismo nombre).
+3. `python scripts/anonymize_flow.py flows/<archivo>.json` (**el repo es público**: quita ids de tu instancia).
+4. Si cambiaste el prompt o las funciones de IA: `python scripts/sync_prompts.py --write`.
+5. `python scripts/validate_repo.py` y `pytest` → commit → Pull Request.
 
-Pasos:
-1. Obtener `GEMINI_API_KEY` en Google AI Studio (guardarla en `.env` local, nunca en el repo).
-2. Mejorar `prompts/system_prompt.md` y `prompts/classifier_prompt.md` (ya tienen una base; los tests exigen las secciones y reglas).
-3. Implementar en n8n las 3 funciones de `schemas/function_declarations.json` (AI Agent con herramientas o nodos HTTP/Sheets/Calendar): `consultar_stock` (lee `catalogo`), `crear_ticket` (escribe `tickets`), `agendar_cita` (crea evento en Google Calendar y escribe `citas`). **Coordinarse con el Integrante 1** para que viva en el mismo flujo.
-4. Ampliar `data/casos_prueba.json` si hace falta (mínimo 30; ya hay 32).
-5. Medir: `python scripts/evaluate_ai.py --mode clasificacion` y `--mode funciones`. Guardar los resultados en `reports/` y copiar las cifras a la sección 5.3.
-6. Iterar el prompt hasta alcanzar la meta (sugerida: ≥ 90 % de precisión) y **documentar qué cambió y cuánto mejoró** (antes/después): es oro para la rúbrica de prompt engineering.
-7. Probar prompt injection (casos 30 y 31 del dataset).
+## 👤 Integrante 1: Chatbot (n8n + Telegram) — `flows/pcexpress_chatbot.json`
+Hecho: disparador de Telegram, lectura de `negocio`/`servicios`/`faq`, llamada al subflujo, validación de la salida, envío, registro en `log_consultas` con `latencia_ms`, manejo de errores y de mensajes sin texto.
+Pendiente: prueba de punta a punta en la instancia destino, capturas de ≥ 6 conversaciones, secciones 2.2, 4.1, 5.3 (latencia), 5.4 y 6.1 del informe, y cerrar con el Integrante 2 la regla de `derivado_asesor`.
 
-Definition of Done: precisión medida y documentada, las 3 funciones funcionan de punta a punta, `agendar_cita` NO se ejecuta sin confirmación.
+## 👤 Integrante 2: IA (Gemini) — `flows/pc_express_modulo_2_ia.json`, `prompts/`, `schemas/`, `data/`
+Hecho: subflujo con clasificación, agente, 3 funciones, memoria en Data Table y confirmación de citas controlada por el flujo.
+Pendiente: re-medir con los prompts finales (`python scripts/evaluate_ai.py ...`, también `--holdout`) y guardar en `docs/evidencias/ia/` comparando con `base_m2/`; el holdout ya no discrimina (100 %), conviene añadir casos más difíciles; cerrar lo abierto en `docs/modulo_2_ia.md` (registro final en Sheets, ticket de prueba SEC-005, cancelación); secciones 2.3, 3.3, 4.2, 5.3, 5.4.
+Cuando cambie un prompt: editarlo en n8n → exportar → anonimizar → `python scripts/sync_prompts.py --write`.
 
-## 👤 Integrante 3: RPA de reportes diarios (Power Automate)
-**Carpeta:** `rpa/` · **Informe:** 2.4, 4.3, 5.3 (ahorro de tiempo), 5.4, 6.2, 6.3
+## 👤 Integrante 3: RPA de reportes diarios (Power Automate) — `rpa/`
+Guía completa en `rpa/README.md`; formato exacto del Excel en `rpa/especificacion_reporte.md`.
+1. Rama `modulo-3-rpa` desde `main`. Probar la **lectura de datos** (Sheet o CSV) en la Semana 1.
+2. Construir el flujo: entrada `log_consultas`, `tickets`, `catalogo`; salida Excel (hojas `Resumen`, `Por categoria`, `Stock bajo`) + correo.
+3. Guardar `rpa/ejemplo_reporte.xlsx` y validarlo: `python rpa/validar_reporte.py rpa/ejemplo_reporte.xlsx --datos data/ejemplos --fecha 2026-12-07`.
+4. ≥ 3 capturas en `rpa/capturas/`; documentar tiempos manual vs automático; secciones 2.4, 4.3, 5.3, 5.4, 6.2, 6.3.
+5. `pytest` en verde → Pull Request.
 
-Pasos (ver `rpa/README.md` para el detalle):
-1. Construir el flujo en Power Automate (Desktop recomendado; verificar qué opción les resulta accesible).
-2. Entrada: `log_consultas`, `tickets`, `catalogo` (datos del Sheet). Salida: Excel diario + correo.
-3. El reporte debe incluir lo que calcula `rpa/referencia_reporte.py`: consultas por categoría, % derivadas a asesor, latencia promedio, tickets pendientes, productos con stock bajo, + "Top 5 preguntas frecuentes".
-4. **Validar** tu resultado contra la referencia: `python rpa/referencia_reporte.py --datos data/ejemplos --fecha 2026-12-07`.
-5. Manejo de errores (archivo no encontrado, sin datos) y limpieza del archivo de salida, como lo identificaron en TA4.
-6. Medir **tiempo manual vs. automático** (cronometrar 10 corridas de cada uno).
-7. Exportar/documentar el flujo en `rpa/` (capturas de cada acción + export si la herramienta lo permite).
-
-Definition of Done: el flujo corre sin intervención manual y el correo llega con el reporte correcto.
-
-## 👤 Integrante 4 (tú): CI/CD, integración, informe y video
-**Carpeta:** `.github/`, `scripts/`, `tests/`, `docs/` · **Informe:** 2.5, 3, 4.4, 4.5, 5.1, 5.2, 7, 8 y consolidación
-
-Pasos: ver `docs/pipeline.md` y `docs/checklist_final.md`.
+## 👤 Integrante 4 (CI/CD, integración, informe y video)
+Hecho: pipeline de 3 etapas, despliegue con orden/sustitución/credenciales, privacidad de flujos, sincronía de prompts, diagnóstico (`check_env.py`), `extract_ids.py`, `anonymize_flow.py`, validador del reporte RPA.
+Pendiente: seguir `docs/configuracion.md` y `docs/checklist_final.md`; despliegue real; `STRICT_MODE`; secciones 2.5, 3, 4.4, 4.5, 5.1-5.2, 7, 8 y consolidación; video.
 
 ---
 

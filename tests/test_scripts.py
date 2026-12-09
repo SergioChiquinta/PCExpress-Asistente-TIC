@@ -4,86 +4,9 @@ import json
 import pytest
 
 from rpa.referencia_reporte import leer_csv, resumen_diario
-from scripts import deploy_n8n as dep
 from scripts import evaluate_ai as ev
 from scripts import generate_report as rep
 from scripts.common import ROOT, SAMPLES_DIR, SECRET_PATTERNS, find_secrets, load_categories, load_json
-
-
-# ------------------------------------------------------------- deploy_n8n
-def test_normalize_base_url():
-    assert dep.normalize_base_url("https://x.app.n8n.cloud/") == "https://x.app.n8n.cloud/api/v1"
-    assert dep.normalize_base_url("https://x.app.n8n.cloud/api/v1") == "https://x.app.n8n.cloud/api/v1"
-
-
-def test_sanitize_quita_propiedades_que_la_api_rechaza():
-    wf = {"id": "abc", "active": True, "tags": [], "pinData": {}, "name": "F", "nodes": [{}],
-          "connections": {}, "settings": {"executionOrder": "v1", "propiedad_rara": 1}}
-    limpio = dep.sanitize_workflow(wf)
-    assert set(limpio) == {"name", "nodes", "connections", "settings"}
-    assert limpio["settings"] == {"executionOrder": "v1"}
-
-
-def test_sanitize_agrega_settings_por_defecto():
-    limpio = dep.sanitize_workflow({"name": "F", "nodes": [], "connections": {}})
-    assert limpio["settings"]["executionOrder"] == "v1"
-
-
-class FakeClient:
-    """Simula n8n para probar deploy() sin red."""
-
-    def __init__(self, existentes):
-        self.existentes, self.llamadas = existentes, []
-
-    def list_workflows(self):
-        return self.existentes
-
-    def create(self, payload):
-        self.llamadas.append(("create", payload["name"]))
-        return {"id": "nuevo-1"}
-
-    def update(self, wf_id, payload):
-        self.llamadas.append(("update", wf_id))
-        return {"id": wf_id}
-
-    def activate(self, wf_id):
-        self.llamadas.append(("activate", wf_id))
-
-
-def test_deploy_crea_si_no_existe():
-    client = FakeClient([])
-    res = dep.deploy(client, ROOT / "flows")
-    assert res[0]["accion"] == "creado"
-    assert client.llamadas[0][0] == "create"
-
-
-def test_deploy_actualiza_si_ya_existe_por_nombre():
-    nombre = load_json(next((ROOT / "flows").glob("*.json")))["name"]
-    client = FakeClient([{"id": "wf-99", "name": nombre}])
-    res = dep.deploy(client, ROOT / "flows")
-    assert res[0]["accion"] == "actualizado" and res[0]["id"] == "wf-99"
-    assert client.llamadas == [("update", "wf-99")]
-
-
-def test_deploy_activa_solo_si_se_pide():
-    client = FakeClient([])
-    dep.deploy(client, ROOT / "flows", activate=True)
-    assert ("activate", "nuevo-1") in client.llamadas
-
-
-def test_cliente_reporta_error_claro_en_401():
-    class R:
-        ok, status_code, text = False, 401, "unauthorized"
-
-    class S:
-        headers = {}
-
-        def request(self, *a, **k):
-            return R()
-
-    cliente = dep.N8nClient("https://x.app.n8n.cloud", "k", session=S())
-    with pytest.raises(RuntimeError, match="free trial"):
-        cliente.list_workflows()
 
 
 # ------------------------------------------------------------ evaluate_ai

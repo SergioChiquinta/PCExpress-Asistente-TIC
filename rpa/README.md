@@ -1,37 +1,32 @@
 # Módulo 3: RPA de reportes diarios (Power Automate)
 
-**Responsable:** Integrante 3
+**Responsable:** Integrante 3 · **Especificación exacta del Excel:** [`especificacion_reporte.md`](especificacion_reporte.md)
 
-## Qué debe hacer el bot
-1. Obtener los datos de `log_consultas`, `tickets` y `catalogo` (ver `docs/contrato_datos.md`).
-2. Calcular el resumen del día (igual que `referencia_reporte.py`):
-   - total de consultas y consultas por categoría
-   - % derivadas a asesor
-   - latencia promedio (ms)
-   - tickets pendientes (estado distinto de `cerrado`)
-   - productos con stock bajo (`stock <= stock_minimo`)
-   - *(diferenciador)* Top 5 preguntas frecuentes (se puede resumir con Gemini)
-3. Generar un Excel diario y enviarlo por correo.
-4. Manejar errores (sin datos, archivo ausente) y limpiar la salida previa.
+## Qué recibe y qué entrega
+- **Entrada:** `log_consultas`, `tickets` y `catalogo` del Google Sheet `PCExpress_BD` (columnas en `docs/contrato_datos.md`). Los escribe n8n; el bot **solo lee**.
+- **Salida:** Excel diario con 3 hojas (`Resumen`, `Por categoria`, `Stock bajo`) + correo con el archivo.
 
-## Opciones de implementación (elegir la que les resulte accesible y **probarla en la Semana 1**)
-- **Power Automate Desktop** (flujo de escritorio): descarga el CSV de cada hoja, usa acciones de Excel, y envía el correo. Evita depender de conectores premium. *Verificar licencia y disponibilidad en su cuenta.*
-- **Power Automate en la nube**: más fácil de programar a diario, pero **verificar** qué conectores de Google Sheets/Gmail están disponibles en su licencia.
+## Pasos de integración con el proyecto
+1. `git checkout main && git pull`, luego `git checkout -b modulo-3-rpa`.
+2. Construir el flujo en Power Automate (ver opciones abajo). Trabajar primero con los CSV de `data/ejemplos/` y luego con el Sheet real.
+3. Generar el reporte de muestra y guardarlo como **`rpa/ejemplo_reporte.xlsx`**.
+4. Validarlo contra el cálculo de referencia (misma entrada → mismos números):
+   ```powershell
+   python rpa/validar_reporte.py rpa/ejemplo_reporte.xlsx                                   # estructura
+   python rpa/validar_reporte.py rpa/ejemplo_reporte.xlsx --datos data/ejemplos --fecha 2026-12-07   # + valores
+   ```
+   Con datos reales: exportar los 3 CSV que leyó el bot a `local\csv\` y usar `--datos local/csv --fecha AAAA-MM-DD`.
+5. Guardar en `rpa/capturas/` al menos 3 capturas del flujo (lectura de datos, cálculo/Excel, envío de correo) y una del correo recibido.
+6. Documentar en este README: opción elegida, pasos del flujo, tiempos **manual vs automático** (10 corridas cada uno).
+7. `pytest` y `python scripts/validate_repo.py` en verde → push → Pull Request a `main`.
 
-Para leer una hoja de Google Sheets como CSV sin autenticación OAuth (solo para datos de demostración), se puede compartir la hoja como "cualquiera con el enlace: lector" y descargar con la URL:
-`https://docs.google.com/spreadsheets/d/<ID_DEL_SHEET>/export?format=csv&gid=<ID_DE_LA_HOJA>`
-> Solo es aceptable porque los datos son ficticios. No hacerlo con datos reales.
+El pipeline NO ejecuta Power Automate. En modo estricto (`STRICT_MODE=true`, Semana 3) exige `rpa/ejemplo_reporte.xlsx` con la estructura correcta y ≥ 3 imágenes en `rpa/capturas/`.
 
-Alternativa de contingencia para el video: exportar los CSV manualmente a una carpeta y que el bot los lea desde ahí.
+## Opciones de implementación (probar la lectura de datos en la Semana 1)
+- **Power Automate Desktop**: descargar el CSV de cada hoja, procesar con acciones de Excel y enviar el correo. Verificar licencia y disponibilidad en su cuenta.
+- **Power Automate en la nube**: más simple de programar a diario; **verificar** qué conectores de Google Sheets/Gmail incluye su licencia.
+- Leer una hoja como CSV sin OAuth (**solo datos de demostración**): compartir el Sheet como "cualquiera con el enlace: lector" y descargar
+  `https://docs.google.com/spreadsheets/d/<GOOGLE_SHEETS_ID>/export?format=csv&gid=<gid de la pestaña>` (el gid está en la URL al abrir cada pestaña: `#gid=...`).
+- Contingencia para el video: exportar los CSV a una carpeta y que el bot los lea de ahí.
 
-## Qué entregar en esta carpeta
-- `capturas/`: una captura por acción principal del flujo.
-- Exportación del flujo si la herramienta lo permite (por ejemplo, el paquete `.zip`) o su descripción paso a paso.
-- `ejemplo_reporte.xlsx`: un reporte generado de muestra.
-- Tabla de tiempos manual vs. automático (10 corridas) para la sección 5.3.
-
-## Validar el resultado contra la referencia
-```bash
-python rpa/referencia_reporte.py --datos data/ejemplos --fecha 2026-12-07
-```
-Los números del Excel de Power Automate deben coincidir con esta salida cuando usen los mismos datos.
+`rpa/referencia_reporte.py` calcula en Python el mismo resumen (no reemplaza al bot; sirve para validar y para las pruebas).
