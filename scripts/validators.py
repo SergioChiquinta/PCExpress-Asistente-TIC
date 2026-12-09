@@ -77,18 +77,36 @@ def validate_flow(wf, label: str = "flujo") -> list[str]:
     return errs
 
 
-def validate_flow_strict(wf, raw_text: str, label: str = "flujo") -> list[str]:
-    """Exigencias de la versión final (STRICT_MODE)."""
+def _node_types(wf: dict) -> list[str]:
+    return [n.get("type", "") for n in wf.get("nodes", []) if isinstance(n, dict)]
+
+
+def validate_repo_strict(flows: dict[str, tuple[dict, str]]) -> list[str]:
+    """Exigencias de la versión final (STRICT_MODE). flows: {nombre_archivo: (flujo, texto_crudo)}.
+
+    Los marcadores REEMPLAZAR_* son válidos en el repo: scripts/deploy_n8n.py los sustituye
+    al desplegar con los valores de GitHub Variables.
+    """
     errs: list[str] = []
-    types = [n.get("type", "") for n in wf.get("nodes", []) if isinstance(n, dict)]
-    if not any(t.endswith("googleSheets") for t in types):
-        errs.append(f"{label}: no usa ningún nodo de Google Sheets (base de conocimiento / log)")
-    if not any("gemini" in t.lower() for t in types) and "generativelanguage.googleapis.com" not in raw_text:
-        errs.append(f"{label}: no se detecta uso de Gemini (nodo Gemini o llamada HTTP)")
-    if "log_consultas" not in raw_text:
-        errs.append(f"{label}: no registra consultas en la hoja 'log_consultas' (contrato de datos)")
-    if "REEMPLAZAR" in raw_text:
-        errs.append(f"{label}: aún contiene credenciales de ejemplo ('REEMPLAZAR')")
+    todos = [t for wf, _ in flows.values() for t in _node_types(wf)]
+    crudo = " ".join(raw for _, raw in flows.values())
+
+    chatbot = flows.get("pcexpress_chatbot.json")
+    if chatbot is None:
+        errs.append("falta flows/pcexpress_chatbot.json (flujo de Telegram del Integrante 1)")
+    else:
+        wf, raw = chatbot
+        tipos = _node_types(wf)
+        if not any(t.endswith("telegramTrigger") for t in tipos):
+            errs.append("pcexpress_chatbot.json: no tiene el disparador de Telegram")
+        if not any(t.endswith("executeWorkflow") for t in tipos):
+            errs.append("pcexpress_chatbot.json: no invoca al subflujo del Módulo 2 (nodo Execute Workflow)")
+        if "log_consultas" not in raw:
+            errs.append("pcexpress_chatbot.json: no registra consultas en la hoja 'log_consultas'")
+    if not any(t.endswith("googleSheets") for t in todos):
+        errs.append("ningún flujo usa Google Sheets")
+    if not any("gemini" in t.lower() for t in todos) and "generativelanguage.googleapis.com" not in crudo:
+        errs.append("ningún flujo usa Gemini")
     return errs
 
 
@@ -172,7 +190,8 @@ def validate_function_declarations(data, categories: list[str], label: str = "fu
 
 
 # --------------------------------------------------------- dataset de IA
-def validate_dataset(cases, categories: list[str], minimum: int = 30, label: str = "casos_prueba") -> list[str]:
+def validate_dataset(cases, categories: list[str], minimum: int = 30, label: str = "casos_prueba",
+                     require_coverage: bool = True) -> list[str]:
     errs: list[str] = []
     if not isinstance(cases, list):
         return [f"{label}: debe ser una lista"]
@@ -192,7 +211,7 @@ def validate_dataset(cases, categories: list[str], minimum: int = 30, label: str
             errs.append(f"{label}#{cid}: función esperada inválida '{f}'")
     usadas = {c.get("categoria_esperada") for c in cases}
     sin_cobertura = [c for c in categories if c not in usadas]
-    if sin_cobertura:
+    if require_coverage and sin_cobertura:
         errs.append(f"{label}: categorías sin ningún caso de prueba: {sin_cobertura}")
     return errs
 
@@ -221,4 +240,20 @@ def validate_samples(contract: dict, samples_dir: Path, categories: list[str]) -
             for n, row in enumerate(rows, start=2):
                 if row[col] not in lista:
                     errs.append(f"{path.name} fila {n}: '{row[col]}' no permitido en '{col}'")
+    return errs
+
+
+def validate_rpa_strict(rpa_dir: Path) -> list[str]:
+    """Entregables del Módulo 3 exigidos en la versión final (STRICT_MODE)."""
+    errs: list[str] = []
+    xlsx = rpa_dir / "ejemplo_reporte.xlsx"
+    if not xlsx.exists():
+        errs.append("falta rpa/ejemplo_reporte.xlsx (reporte de muestra generado por Power Automate)")
+    else:
+        from rpa.validar_reporte import validar_estructura
+
+        errs += [f"rpa/ejemplo_reporte.xlsx: {e}" for e in validar_estructura(xlsx)]
+    capturas = [p for p in (rpa_dir / "capturas").glob("*") if p.suffix.lower() in {".png", ".jpg", ".jpeg"}]
+    if len(capturas) < 3:
+        errs.append(f"rpa/capturas/ debe tener al menos 3 imágenes del flujo (hay {len(capturas)})")
     return errs

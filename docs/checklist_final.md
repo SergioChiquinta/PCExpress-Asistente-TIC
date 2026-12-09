@@ -1,10 +1,14 @@
 # Checklist de entrega (Integrante 4)
 
 ## Repo y pipeline
-- [ ] Pipeline en verde (3 etapas) en `main`
-- [ ] Secrets configurados; despliegue real a n8n verificado
+- [ ] Ramas de módulos 1, 2 y 4 fusionadas en `main` (PR) y pipeline en verde
+- [ ] `python scripts/check_env.py --online --for deploy` sin faltantes
+- [ ] Secrets y Variables cargados en GitHub; **despliegue real a n8n verificado** (captura del job *Despliegue* y de los flujos en n8n)
+- [ ] Chatbot activado en n8n y ejecución real de punta a punta (Telegram → fila en `log_consultas`)
+- [ ] Métricas de IA medidas con los prompts finales y guardadas en `docs/evidencias/ia/` (+ antes/después vs `base_m2/`)
 - [ ] `STRICT_MODE: "true"` y pipeline en verde
-- [ ] Sin secretos en el historial de git
+- [ ] Sin secretos ni ids de instancia en el historial de git (revisar que `.github/modernize/` no se haya subido)
+- [ ] Capturas para el informe: run en rojo, run corregido en verde, despliegue, flujos en n8n
 
 ## Módulos
 - [ ] M1 Chatbot: lee Sheets, responde, escribe `log_consultas`

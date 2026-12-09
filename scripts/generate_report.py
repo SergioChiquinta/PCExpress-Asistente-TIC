@@ -61,7 +61,7 @@ def build_report(reports_dir: Path = REPORTS_DIR) -> str:
 
     for m in sorted(reports_dir.glob("metricas_ia_*.json")):
         met = json.loads(m.read_text(encoding="utf-8"))["metricas"]
-        lines += [f"## Métricas de IA ({met['modo']})", "",
+        lines += [f"## Métricas de IA ({met['modo']}, dataset {met.get('dataset', 'principal')})", "",
                   f"- Modelo: `{met['modelo']}`",
                   f"- Precisión: **{met['precision_pct']}%** ({met['aciertos']}/{met['total']})",
                   f"- Latencia promedio: {met['latencia_promedio_ms']} ms", ""]

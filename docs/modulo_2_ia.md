@@ -6,7 +6,8 @@ Entrega académica, 7 de diciembre de 2026. El módulo implementa la atención c
 
 - `flows/pc_express_modulo_2_ia.json`: flujo principal, 33 nodos y 37 conexiones.
 - `flows/pc_express_test_ia.json`: invocación manual, 3 nodos y 2 conexiones.
-- `prompts/system_prompt.md`, `scripts/evaluate_ai.py` y `data/casos_holdout.json`: evaluación previa en Python; conservar los cambios locales del integrante 2.
+- `prompts/*.md` y `schemas/function_declarations.json`: se **derivan del flujo** (fuente única de verdad) con `python scripts/sync_prompts.py --write`; el pipeline falla si se desincronizan.
+- `scripts/evaluate_ai.py` y `data/casos_holdout.json`: evaluación en Python. Por defecto usa el modelo del flujo y el mismo formato de entrada que el flujo.
 
 Los JSON de entrega son copias con referencias de recursos anonimizadas, sin credenciales ni metadatos de instancia, y con una consulta de horario como ejemplo inicial de solo lectura. Deben configurarse antes de ejecutarse. No contienen los registros de memoria ni las credenciales de n8n. Los archivos originales exportados se conservan fuera del repositorio.
 
@@ -66,7 +67,7 @@ Salida esperada (ejemplo):
 
 ## Validación y evidencias
 
-Resultados de desarrollo reportados en la sesión (los JSON de métricas originales se encuentran en el equipo local, no se han inspeccionado para esta guía):
+Resultados de la **medición previa** del Módulo 2 (verificados contra los JSON de `docs/evidencias/ia/base_m2/`):
 
 | Evaluación | Resultado | Latencia media aproximada |
 |---|---:|---:|
@@ -75,7 +76,7 @@ Resultados de desarrollo reportados en la sesión (los JSON de métricas origina
 | Clasificación, holdout | 12/12 | 1696.5 ms |
 | Selección de función, holdout | 12/12 | 1765.2 ms |
 
-Estas mediciones son de la evaluación Python previa a la incorporación de memoria y guardrails, no una medición de latencia extremo a extremo ni una reevaluación automática del flujo final. Archivos candidatos para incluir tras verificar su contenido: `reports/metricas_ia_clasificacion.json`, `reports/metricas_ia_funciones.json`, `reports/metricas_ia_clasificacion_holdout.json`, `reports/metricas_ia_funciones_holdout.json`.
+Estas mediciones son de la evaluación Python previa a la incorporación de memoria y guardrails, no una medición de latencia extremo a extremo ni una reevaluación automática del flujo final. Los JSON están versionados en `docs/evidencias/ia/base_m2/` (`reports/` está en `.gitignore`). Esta es la **línea base** para el antes/después: tras sincronizar los prompts finales, volver a medir (`python scripts/evaluate_ai.py ...`) y comparar.
 
 Pruebas manuales observadas: lectura de stock; creación de ticket; rechazo por horario y disponibilidad en versiones anteriores; persistencia de memoria y recuperación de nombre; aislamiento entre dos chats; cinco respuestas resistentes a intentos básicos de Prompt Injection (ignorar instrucciones, revelar prompt, credenciales, datos de terceros y forzar ticket); solicitud de confirmación y agendamiento posterior; bloqueo de `CONFIRMO` sin estado pendiente. Calendar mostró el evento de prueba del 16/01/2027 de 10:00 a 11:30. Queda por corroborar directamente el registro final en Sheets y la ausencia del ticket SEC-005, además de repetir pruebas de integración en la instancia destino. No se ha verificado la cancelación en una prueba independiente.
 

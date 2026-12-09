@@ -48,3 +48,27 @@ def test_detecta_columnas_distintas_al_contrato(tmp_path):
     contrato["valores_permitidos"] = {}
     (tmp_path / "faq.csv").write_text((SAMPLES_DIR / "faq.csv").read_text(encoding="utf-8"), encoding="utf-8")
     assert any("columnas" in e for e in v.validate_samples(contrato, tmp_path, load_categories()))
+
+
+# ---- dataset independiente (holdout) y evidencias de métricas
+def test_holdout_es_valido_y_no_repite_casos_del_principal():
+    holdout = load_json(DATA_DIR / "casos_holdout.json")
+    principal = load_json(DATA_DIR / "casos_prueba.json")
+    assert v.validate_dataset(holdout, load_categories(), minimum=10, label="casos_holdout",
+                              require_coverage=False) == []
+    textos = {c["texto"].strip().lower() for c in principal}
+    repetidos = [c["id"] for c in holdout if c["texto"].strip().lower() in textos]
+    assert repetidos == [], f"casos del holdout repetidos en el principal: {repetidos}"
+
+
+def test_evidencias_de_metricas_ia_son_json_validos():
+    import json
+
+    from scripts.common import EVIDENCIAS_DIR
+
+    archivos = sorted((EVIDENCIAS_DIR / "ia").rglob("metricas_ia_*.json"))
+    assert archivos, "docs/evidencias/ia/ no tiene métricas (muévelas desde reports/, que está en .gitignore)"
+    for f in archivos:
+        data = json.loads(f.read_text(encoding="utf-8"))
+        assert {"precision_pct", "total", "aciertos", "modelo"} <= set(data["metricas"]), f.name
+        assert len(data["detalle"]) == data["metricas"]["total"], f.name

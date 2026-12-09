@@ -4,7 +4,8 @@ Modos:
   clasificacion  -> compara la categoría devuelta por Gemini con la esperada
   funciones      -> compara la función invocada (function calling) con la esperada
 
-Requiere GEMINI_API_KEY. Modelo: GEMINI_MODEL (por defecto gemini-3.5-flash).
+Requiere GEMINI_API_KEY. Modelo: GEMINI_MODEL; si no se define, el que usa el flujo del Módulo 2.
+Usa los prompts de prompts/ (sincronizados con el flujo: scripts/sync_prompts.py).
 Uso:
   python scripts/evaluate_ai.py --mode clasificacion
   python scripts/evaluate_ai.py --mode funciones --limit 10
@@ -23,7 +24,9 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scripts.common import DATA_DIR, PROMPTS_DIR, REPORTS_DIR, SCHEMAS_DIR, load_categories, load_json  # noqa: E402
+from scripts.common import (  # noqa: E402
+    DATA_DIR, PROMPTS_DIR, REPORTS_DIR, SCHEMAS_DIR, default_gemini_model, load_categories, load_json,
+)
 
 try:
     from dotenv import load_dotenv
@@ -98,6 +101,11 @@ def call_gemini(model: str, key: str, body: dict) -> dict:
 
 
 
+def flow_user_message(texto: str) -> str:
+    """Misma estructura de entrada que el flujo de n8n envía al clasificador/agente (sin historial)."""
+    return json.dumps({"historial": [], "estado_cita": {}, "mensaje_actual": texto}, ensure_ascii=False)
+
+
 def eval_clasificacion(cases, model, key, categories, pausa):
     prompt = (PROMPTS_DIR / "classifier_prompt.md").read_text(encoding="utf-8")
     out = []
@@ -105,7 +113,7 @@ def eval_clasificacion(cases, model, key, categories, pausa):
         print(f"Evaluando caso {c['id']}/{len(cases)}...", flush=True)
         body = {
             "systemInstruction": {"parts": [{"text": prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": c["texto"]}]}],
+            "contents": [{"role": "user", "parts": [{"text": flow_user_message(c["texto"])}]}],
             "generationConfig": {"temperature": 0, "responseMimeType": "application/json", "thinkingConfig": {"thinkingLevel": "MINIMAL"}},
         }
         t0 = time.perf_counter()
@@ -144,7 +152,7 @@ def eval_funciones(cases, model, key, pausa):
 
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": c["texto"]}]}],
+            "contents": [{"role": "user", "parts": [{"text": flow_user_message(c["texto"])}]}],
             "tools": tools,
             "generationConfig": {
                 "temperature": 0,
@@ -193,7 +201,7 @@ def main() -> int:
     if not key:
         print("ERROR: falta GEMINI_API_KEY", file=sys.stderr)
         return 1
-    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+    model = os.getenv("GEMINI_MODEL") or default_gemini_model()
     dataset = "casos_holdout.json" if args.holdout else "casos_prueba.json"
     cases = load_json(DATA_DIR / dataset)
     if args.limit:
@@ -209,13 +217,14 @@ def main() -> int:
         return 1
 
     metrics = compute_metrics(results)
-    metrics.update({"modo": args.mode, "modelo": model})
+    metrics.update({"modo": args.mode, "modelo": model,
+                    "dataset": "holdout" if args.holdout else "principal"})
     REPORTS_DIR.mkdir(exist_ok=True)
     sufijo = "_holdout" if args.holdout else ""
     (REPORTS_DIR / f"metricas_ia_{args.mode}{sufijo}.json").write_text(
         json.dumps({"metricas": metrics, "detalle": results}, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print(f"Modo: {args.mode} | Modelo: {model}")
+    print(f"Modo: {args.mode} | Dataset: {metrics['dataset']} | Modelo: {model}")
     print(f"Precisión: {metrics['precision_pct']}% ({metrics['aciertos']}/{metrics['total']})")
     print(f"Latencia promedio: {metrics['latencia_promedio_ms']} ms | máx: {metrics['latencia_max_ms']} ms")
     for e in metrics["errores"]:

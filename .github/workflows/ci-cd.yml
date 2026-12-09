@@ -90,17 +90,30 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - name: Clasificación de consultas
+      # GEMINI_MODEL vacío => el script usa el modelo que tiene el flujo del Módulo 2
+      - name: Clasificación (dataset principal)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
         run: python scripts/evaluate_ai.py --mode clasificacion
 
-      - name: Function calling
+      - name: Function calling (dataset principal)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
         run: python scripts/evaluate_ai.py --mode funciones
+
+      - name: Clasificación (dataset independiente / holdout)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python scripts/evaluate_ai.py --mode clasificacion --holdout
+
+      - name: Function calling (holdout)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python scripts/evaluate_ai.py --mode funciones --holdout
 
       - name: Reporte de métricas
         if: always()
@@ -139,20 +152,28 @@ jobs:
         run: |
           if [ -z "$N8N_BASE_URL" ] || [ -z "$N8N_API_KEY" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Faltan los secrets N8N_BASE_URL y/o N8N_API_KEY. Se omite el despliegue real."
+            echo "::warning::Faltan los secrets N8N_BASE_URL y/o N8N_API_KEY. Solo se muestra el plan (dry-run); NO se despliega."
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Simulación (dry-run) si no hay secrets
+      - name: Plan de despliegue (dry-run) si no hay secrets
         if: steps.secrets.outputs.configured != 'true'
         run: python scripts/deploy_n8n.py --dry-run
 
+      # Si faltan variables de configuración, el script se NIEGA a desplegar (no sobrescribe n8n).
       - name: Desplegar flujos en n8n
         if: steps.secrets.outputs.configured == 'true'
         env:
           N8N_BASE_URL: ${{ secrets.N8N_BASE_URL }}
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+          GOOGLE_SHEETS_ID: ${{ vars.GOOGLE_SHEETS_ID }}
+          GOOGLE_CALENDAR_ID: ${{ vars.GOOGLE_CALENDAR_ID }}
+          N8N_DATA_TABLE_ID: ${{ vars.N8N_DATA_TABLE_ID }}
+          N8N_CRED_GEMINI_ID: ${{ vars.N8N_CRED_GEMINI_ID }}
+          N8N_CRED_SHEETS_ID: ${{ vars.N8N_CRED_SHEETS_ID }}
+          N8N_CRED_CALENDAR_ID: ${{ vars.N8N_CRED_CALENDAR_ID }}
+          N8N_CRED_TELEGRAM_ID: ${{ vars.N8N_CRED_TELEGRAM_ID }}
         run: python scripts/deploy_n8n.py
 
       - name: Reporte de despliegue
