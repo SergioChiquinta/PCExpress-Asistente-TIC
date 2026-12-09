@@ -24,11 +24,11 @@ def _excel(path, ref, **cambios):
     datos.update(cambios)
     for k, v in datos.items():
         ws.append([k, v])
-    c = wb.create_sheet("Por categoria")
+    c = wb.create_sheet("PorCategoria")
     c.append(["Categoria", "Consultas"])
     for k, v in ref["por_categoria"].items():
         c.append([k, v])
-    s = wb.create_sheet("Stock bajo")
+    s = wb.create_sheet("StockBajo")
     s.append(["Producto", "Stock", "Stock minimo"])
     for p in ref["productos_stock_bajo"]:
         s.append([p, 0, 1])
@@ -51,6 +51,6 @@ def test_detecta_hoja_faltante(tmp_path, ref):
     f = _excel(tmp_path / "x.xlsx", ref)
     from openpyxl import load_workbook
     wb = load_workbook(f)
-    del wb["Stock bajo"]
+    del wb["StockBajo"]
     wb.save(f)
-    assert any("Stock bajo" in e for e in vr.validar_estructura(f))
+    assert any("StockBajo" in e for e in vr.validar_estructura(f))
