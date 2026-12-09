@@ -73,10 +73,10 @@ def validar_valores(path: Path, ref: dict) -> list[str]:
             errs.append(f"'{k}': Excel={res.get(k)!r} referencia={v}")
     cats = {r[0]: _num(r[1]) for r in _filas(wb[HOJA_CATEGORIAS])[1:]}
     if {k: float(v) for k, v in ref["por_categoria"].items()} != {k: v for k, v in cats.items() if v}:
-        errs.append(f"'Por categoria': Excel={cats} referencia={ref['por_categoria']}")
+        errs.append(f"'PorCategoria': Excel={cats} referencia={ref['por_categoria']}")
     stock = sorted(str(r[0]) for r in _filas(wb[HOJA_STOCK])[1:])
     if stock != ref["productos_stock_bajo"]:
-        errs.append(f"'Stock bajo': Excel={stock} referencia={ref['productos_stock_bajo']}")
+        errs.append(f"'StockBajo': Excel={stock} referencia={ref['productos_stock_bajo']}")
     return errs
 
 
