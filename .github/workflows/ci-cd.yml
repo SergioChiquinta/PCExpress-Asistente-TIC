@@ -125,56 +125,35 @@ jobs:
           name: metricas-ia
           path: reports/
 
+  
   # ───────────────────────── ETAPA 3: DESPLIEGUE ─────────────────────────
   despliegue:
-    name: "3 - Despliegue de flujos en n8n (API)"
+    name: "3 - Preparación de despliegue en n8n"
     runs-on: ubuntu-latest
-    needs: pruebas            # si falla una prueba, esta etapa NO se ejecuta
+    needs: pruebas
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    concurrency:
-      group: despliegue-n8n
-      cancel-in-progress: false
+
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Configurar Python
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
 
-      - run: pip install -r requirements.txt
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
 
-      - name: Verificar secrets de n8n
-        id: secrets
-        env:
-          N8N_BASE_URL: ${{ secrets.N8N_BASE_URL }}
-          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-        run: |
-          if [ -z "$N8N_BASE_URL" ] || [ -z "$N8N_API_KEY" ]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Faltan los secrets N8N_BASE_URL y/o N8N_API_KEY. Solo se muestra el plan (dry-run); NO se despliega."
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Plan de despliegue (dry-run) si no hay secrets
-        if: steps.secrets.outputs.configured != 'true'
+      - name: Validar plan de despliegue
         run: python scripts/deploy_n8n.py --dry-run
 
-      # Si faltan variables de configuración, el script se NIEGA a desplegar (no sobrescribe n8n).
-      - name: Desplegar flujos en n8n
-        if: steps.secrets.outputs.configured == 'true'
-        env:
-          N8N_BASE_URL: ${{ secrets.N8N_BASE_URL }}
-          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-          GOOGLE_SHEETS_ID: ${{ vars.GOOGLE_SHEETS_ID }}
-          GOOGLE_CALENDAR_ID: ${{ vars.GOOGLE_CALENDAR_ID }}
-          N8N_DATA_TABLE_ID: ${{ vars.N8N_DATA_TABLE_ID }}
-          N8N_CRED_GEMINI_ID: ${{ vars.N8N_CRED_GEMINI_ID }}
-          N8N_CRED_SHEETS_ID: ${{ vars.N8N_CRED_SHEETS_ID }}
-          N8N_CRED_CALENDAR_ID: ${{ vars.N8N_CRED_CALENDAR_ID }}
-          N8N_CRED_TELEGRAM_ID: ${{ vars.N8N_CRED_TELEGRAM_ID }}
-        run: python scripts/deploy_n8n.py
+      - name: Preparar workflows para importación manual
+        uses: actions/upload-artifact@v4
+        with:
+          name: workflows-n8n-importacion
+          path: flows/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Reporte de despliegue
         if: always()
